@@ -245,20 +245,96 @@ const aggiornaStato = () => {
   b.title = testoStato().replace(/<[^>]+>/g, '');
 };
 
-const riduci = async (file, max = 1600) => {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = url; });
-    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
-    const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
-    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    return await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.85));
-  } finally { URL.revokeObjectURL(url); }
-};
+/* ---------- inquadra: ogni foto diventa quadrata, e l'inquadratura la sceglie Elia ---------- */
+/* niente ritagli automatici: una sega o una livella tagliate al centro perdono le punte. Si sposta, si avvicina,
+   e se serve la foto sta tutta dentro, con un passe-partout chiaro intorno */
+const LATO = 1400, PASSEPARTOUT = '#EFEDEA';
+const apriImmagine = file => new Promise((ok, ko) => {
+  const u = URL.createObjectURL(file), i = new Image();
+  i.onload = () => ok([i, u]); i.onerror = () => { URL.revokeObjectURL(u); ko(new Error('immagine')); }; i.src = u;
+});
+const inquadra = (img, n, tot) => new Promise(fine => {
+  let d = $('#inquadra');
+  if (!d) { d = document.createElement('dialog'); d.id = 'inquadra'; d.className = 'dialogo inquadra-d'; d.setAttribute('aria-labelledby', 'inq-t'); document.body.append(d); }
+  d.innerHTML = `<h2 id="inq-t">Inquadra <span class="sottile">la foto</span>${tot > 1 ? ` <span class="inq-n">foto ${n} di ${tot}</span>` : ''}</h2>
+    <p class="tenue" id="inq-aiuto">Spostala col dito, avvicinala o allontanala: resta quello che c’è nel quadrato.</p>
+    <div class="inq-vista" tabindex="0" role="img" aria-label="Inquadratura della foto: le frecce la spostano, più e meno la avvicinano" aria-describedby="inq-aiuto"><img alt="" draggable="false"></div>
+    <label class="inq-zoom"><span aria-hidden="true">−</span><input type="range" min="0" max="1000" value="0" aria-label="Quanto è vicina"><span aria-hidden="true">+</span></label>
+    <div class="az"><button class="btn sec" type="button" data-no>Non usarla</button><button class="btn" type="button" data-si>Usa la foto</button></div>`;
+  const vista = $('.inq-vista', d), im = $('img', vista), range = $('input', d);
+  const W = img.naturalWidth, H = img.naturalHeight;
+  im.src = img.src;
+  let V = 0, s = 1, x = 0, y = 0, sMin = 1, sMax = 4;   // x, y: angolo in alto a sinistra della foto, in pixel del quadrato
+  const limita = () => {
+    const w = W * s, h = H * s;
+    x = w >= V ? Math.min(0, Math.max(V - w, x)) : Math.max(0, Math.min(V - w, x));
+    y = h >= V ? Math.min(0, Math.max(V - h, y)) : Math.max(0, Math.min(V - h, y));
+  };
+  const disegna = () => { limita(); im.style.width = W * s + 'px'; im.style.height = H * s + 'px'; im.style.transform = `translate(${x}px,${y}px)`; };
+  const aRange = sc => Math.round(1000 * Math.log(sc / sMin) / Math.log(sMax / sMin));
+  const zoom = (nuova, cx = V / 2, cy = V / 2) => {
+    nuova = Math.min(sMax, Math.max(sMin, nuova));
+    x = cx - (cx - x) * nuova / s; y = cy - (cy - y) * nuova / s; s = nuova;
+    range.value = aRange(s); disegna();
+  };
+  range.addEventListener('input', () => zoom(sMin * Math.pow(sMax / sMin, +range.value / 1000)));
+  // un dito sposta, due dita avvicinano; sul computer anche la rotella
+  const punti = new Map(); let pizzico = null;
+  const distanza = () => { const [a, b] = [...punti.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+  vista.addEventListener('pointerdown', e => {
+    vista.setPointerCapture(e.pointerId); punti.set(e.pointerId, [e.clientX, e.clientY]); vista.classList.add('presa');
+    if (punti.size === 2) pizzico = { d: distanza(), s };
+  });
+  vista.addEventListener('pointermove', e => {
+    if (!punti.has(e.pointerId)) return;
+    const [px, py] = punti.get(e.pointerId); punti.set(e.pointerId, [e.clientX, e.clientY]);
+    if (punti.size === 1) { x += e.clientX - px; y += e.clientY - py; disegna(); }
+    else if (pizzico) {
+      const [a, b] = [...punti.values()], r = vista.getBoundingClientRect();
+      zoom(pizzico.s * distanza() / pizzico.d, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top);
+    }
+  });
+  const lascia = e => { punti.delete(e.pointerId); if (punti.size < 2) pizzico = null; if (!punti.size) vista.classList.remove('presa'); };
+  vista.addEventListener('pointerup', lascia); vista.addEventListener('pointercancel', lascia);
+  vista.addEventListener('wheel', e => { e.preventDefault(); const r = vista.getBoundingClientRect(); zoom(s * Math.exp(-e.deltaY / 500), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  vista.addEventListener('keydown', e => {
+    const p = 12, m = { ArrowLeft: [-p, 0], ArrowRight: [p, 0], ArrowUp: [0, -p], ArrowDown: [0, p] }[e.key];
+    if (m) { x += m[0]; y += m[1]; disegna(); e.preventDefault(); }
+    else if (e.key === '+' || e.key === '=') { zoom(s * 1.1); e.preventDefault(); }
+    else if (e.key === '-') { zoom(s / 1.1); e.preventDefault(); }
+  });
+  // se il telefono gira, il quadrato cambia misura: la foto lo segue
+  const oss = new ResizeObserver(() => { const v2 = vista.clientWidth; if (!V || !v2 || v2 === V) return; const k = v2 / V; V = v2; s *= k; sMin *= k; sMax *= k; x *= k; y *= k; disegna(); });
+  const chiudi = b => { oss.disconnect(); d.close(); fine(b); };
+  $('[data-no]', d).addEventListener('click', () => chiudi(null));
+  $('[data-si]', d).addEventListener('click', () => {
+    const c = document.createElement('canvas'); c.width = c.height = LATO;
+    const g = c.getContext('2d'), k = LATO / V;
+    g.fillStyle = PASSEPARTOUT; g.fillRect(0, 0, LATO, LATO);
+    g.imageSmoothingQuality = 'high'; g.drawImage(img, x * k, y * k, W * s * k, H * s * k);
+    c.toBlob(b => chiudi(b), 'image/jpeg', 0.86);
+  });
+  d.oncancel = e => { e.preventDefault(); chiudi(null); };
+  d.showModal();
+  requestAnimationFrame(() => {
+    V = vista.clientWidth;
+    sMin = V / Math.max(W, H);                 // tutta dentro
+    sMax = V / Math.min(W, H) * 4;
+    // una foto normale parte riempiendo il quadrato; una molto allungata (una sega, una livella) parte intera
+    s = Math.max(W, H) / Math.min(W, H) > 1.5 ? sMin : V / Math.min(W, H);
+    x = (V - W * s) / 2; y = (V - H * s) / 2;
+    range.value = aRange(s); disegna(); oss.observe(vista);
+    $('[data-si]', d).focus();
+  });
+});
 const blobUrl = b => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
 const prendiFoto = async files => {
-  const out = [];
-  for (const f of files) { if (!/^image\//.test(f.type)) continue; try { out.push(await riduci(f)); } catch (e) { avvisa(`«${f.name}»: formato non letto. Prova con JPG o PNG.`); } }
+  const imm = [...files].filter(f => /^image\//.test(f.type)), out = [];
+  for (let i = 0; i < imm.length; i++) {
+    let img, url;
+    try { [img, url] = await apriImmagine(imm[i]); } catch (e) { avvisa(`«${imm[i].name}»: formato non letto. Prova con JPG o PNG.`); continue; }
+    try { const b = await inquadra(img, i + 1, imm.length); if (b) out.push(b); } finally { URL.revokeObjectURL(url); }
+  }
   return out;
 };
 const salvaFoto = async blobs => { const ids = []; for (const b of blobs) { const id = nuovoId('f'); await DB.put('foto', id, b); ids.push(id); } return ids; };
