@@ -74,16 +74,30 @@ const NOTE = ['note', 'Note', 'tutto il resto'];
 const DOMANDE = {
   banco: [['modello', 'Marca e modello', 'com’è scritto sopra, o sulla scatola'], ['serve', 'A cosa ti serve', 'i lavori per cui lo prendi in mano'],
     ['uso', 'Come si usa bene', 'quello che hai imparato usandolo, anche dagli sbagli'], ['cura', 'Cura e ricambi', 'batterie, lame, affilatura, cosa controllare'], NOTE],
-  legni: [DOVE, ['misure', 'Misure del pezzo', 'lunghezza × larghezza × spessore'], ['com', 'Com’è', 'colore, venatura, odore, quanto pesa in mano'],
-    ['lavora', 'Come si lavora', 'taglio, pialla, foratura, colla: cosa è facile e cosa no'], ['finitura', 'Come prende la finitura', 'olio, cera, vernice: cosa hai provato'], USI],
-  pannelli: [DOVE, ['misure', 'Spessore e misure del foglio', ''], ['lavora', 'Come si lavora', 'taglio, bordi, quanto tengono le viti'], USI, NOTE],
-  colle: [['prodotto', 'Marca e prodotto', ''], DOVE, ['uso', 'Come si usa', 'quanta, quanto si aspetta, come si pulisce'], ['esito', 'Com’è andata', 'su cosa l’hai usata, se ha tenuto']],
-  finiture: [['prodotto', 'Marca e prodotto', ''], DOVE, ['uso', 'Come si stende', 'quante mani, quanto si aspetta, con cosa'], ['esito', 'Com’è venuta', 'su che legno, e che effetto fa']],
-  ferramenta: [['prodotto', 'Tipo e misure', 'per esempio: 4 × 40'], DOVE, USI, NOTE],
-  abrasivi: [['prodotto', 'Grana e marca', ''], DOVE, ['usi', 'Su cosa l’hai usata', 'a mano, col tampone, con la levigatrice'], NOTE],
   giunzioni: [['dove', 'Dove l’hai usata', 'in che oggetto, in che punto'], ['come', 'Come l’hai fatta', 'i passi in ordine, come li ricordi'], ['storto', 'Cosa rifaresti', 'cosa è andato storto e come lo eviteresti']]
 };
-const domandeDi = (r, it) => r === 'materiali' ? (DOMANDE[it.scaffale] || [DOVE, USI, NOTE]) : DOMANDE[r];
+/* i materiali: prima la descrizione (com'è, quando usarlo e quando no, come si lavora), poi gli appunti. Le scrive Elia, non noi */
+const QUANDO = ['quando', 'Quando usarlo', 'i lavori in cui va bene'], QUANDO_NO = ['quandono', 'Quando no', 'dove non va: fuori casa, all’umido, a contatto col cibo…'];
+const DESCR = {
+  legni: [['com', 'Com’è', 'colore, venatura, odore, quanto pesa in mano'], QUANDO, QUANDO_NO, ['lavora', 'Come si lavora', 'taglio, pialla, foratura, colla: cosa è facile e cosa no']],
+  pannelli: [['com', 'Com’è', 'di cosa è fatto, la superficie, il bordo'], QUANDO, QUANDO_NO, ['lavora', 'Come si lavora', 'taglio, bordi, quanto tengono le viti']],
+  colle: [['com', 'Com’è', 'che colla è, come si presenta'], QUANDO, QUANDO_NO, ['uso', 'Come si usa', 'quanta, quanto si aspetta, come si pulisce']],
+  finiture: [['com', 'Com’è', 'che effetto dà, che odore ha'], QUANDO, QUANDO_NO, ['uso', 'Come si stende', 'quante mani, quanto si aspetta, con cosa']],
+  ferramenta: [['com', 'Com’è', 'a cosa serve, com’è fatta'], QUANDO, QUANDO_NO, ['uso', 'Come si usa', 'il foro, la punta, l’attrezzo']],
+  abrasivi: [['com', 'Com’è', 'grana, supporto, forma'], QUANDO, QUANDO_NO, ['uso', 'Come si usa', 'a mano, col tampone, con la levigatrice']]
+};
+const APPUNTI = {
+  legni: [DOVE, ['misure', 'Misure del pezzo', 'lunghezza × larghezza × spessore'], ['finitura', 'Come prende la finitura', 'olio, cera, vernice: cosa hai provato'], USI],
+  pannelli: [DOVE, ['misure', 'Spessore e misure del foglio', ''], USI, NOTE],
+  colle: [['prodotto', 'Marca e prodotto', ''], DOVE, ['esito', 'Com’è andata', 'su cosa l’hai usata, se ha tenuto']],
+  finiture: [['prodotto', 'Marca e prodotto', ''], DOVE, ['esito', 'Com’è venuta', 'su che legno, e che effetto fa']],
+  ferramenta: [['prodotto', 'Tipo e misure', 'per esempio: 4 × 40'], DOVE, USI, NOTE],
+  abrasivi: [['prodotto', 'Grana e marca', ''], DOVE, ['usi', 'Su cosa l’hai usata', 'i pezzi che hai carteggiato'], NOTE]
+};
+const gruppiDi = (r, it) => r === 'materiali'
+  ? [['La descrizione', DESCR[it.scaffale] || [['com', 'Com’è', ''], QUANDO, QUANDO_NO, ['lavora', 'Come si lavora', '']]], ['Gli appunti', APPUNTI[it.scaffale] || [DOVE, USI, NOTE]]]
+  : [[null, DOMANDE[r]]];
+const domandeDi = (r, it) => gruppiDi(r, it).flatMap(g => g[1]);
 const scaffali = r => SCH.catalogo[RACC[r].cat] || [];
 const voceCat = (r, slot) => { for (const s of scaffali(r)) { const v = s.voci.find(x => x[0] === slot); if (v) return { scaffale: s.id, nome: v[1] }; } return null; };
 const schizzo = (r, slot) => (SCH.disegni[RACC[r].cat] || {})[slot] || '';
@@ -563,7 +577,7 @@ const carta = (r, s, v, img) => {
   const meta = r === 'banco' ? `${PROV[it.provenienza]} · ${STATO[it.stato]}` : r === 'giunzioni' && it.voto ? VOTO[it.voto] : '';
   return `<li class="posto ce${img ? ' foto' : ''}" id="${id}"><a class="posto-a" href="#/${r}/${it.id}">
     <span class="posto-img">${img ? `<img src="${img}" alt="" loading="lazy">` : dis}${img ? '' : '<span class="posto-foto" aria-hidden="true">+ foto</span>'}</span>
-    <span class="posto-n">${esc(it.nome)}</span>
+    <span class="posto-n">${esc(it.nome)}</span>${r === 'materiali' && (it.risposte.com || '').trim() ? `<span class="posto-ce posto-com">${esc(it.risposte.com.trim().split('\n')[0])}</span>` : ''}
     <span class="posto-info" aria-hidden="true">${meta ? `<b>${esc(meta)}</b>` : ''}<span>${prima ? esc(prima.length > 96 ? prima.slice(0, 94) + '…' : prima) : 'La scheda è ancora da riempire.'}</span><span class="posto-prog">${n} di ${tot} risposte</span></span>
   </a>${r === 'banco' ? nastro(it.provenienza) : ''}</li>`;
 };
@@ -594,8 +608,10 @@ const disegnaScaffali = async (r, vedi) => {
   if (anc) { const el = document.getElementById(anc); if (el) { el.scrollIntoView({ block: 'center', behavior: piano ? 'auto' : 'smooth' }); el.classList.add('cercato'); } }
   if (r === 'banco') riassunto();
 };
+let fuocoSu = null;
 const nuovo = async (r, scaffale, slot) => {
   const it = await apriNuovo(r, scaffale, slot); if (!it) return;
+  if (r === 'materiali') { fuocoSu = 'com'; avvisa(`«${it.nome}» è tra i tuoi materiali. Scrivi com’è e quando usarlo.`); location.hash = `#/materiali/${it.id}`; return; }
   await disegnaScaffali(r, vediDa());
   avvisa(RACC[r].fatto(it.nome));
   $(`#p-${it.slot || it.id} .posto-a`)?.focus({ preventScroll: true });
@@ -685,7 +701,6 @@ V.scheda = (r, id) => {
   const R = RACC[r], it = mie(r).find(x => x.id === id);
   if (!it) return V.nonTrovato();
   const sc = scaffali(r).find(s => s.id === it.scaffale);
-  const dom = domandeDi(r, it);
   const scelta = (nome, chiave, opz) => `<div class="s-scelta" role="group" aria-label="${nome}"><span class="lab">${nome}</span>${Object.entries(opz).map(([k, t]) => `<button type="button" class="chip" data-campo="${chiave}" data-v="${k}" aria-pressed="${it[chiave] === k}">${esc(t)}</button>`).join('')}</div>`;
   return {
     t: `${it.nome} · ${R.nome} · Falegnamelia`, sez: r,
@@ -698,7 +713,7 @@ V.scheda = (r, id) => {
         ${r === 'banco' ? scelta('Da dove viene', 'provenienza', PROV) + scelta('Come sta', 'stato', STATO) : ''}
         ${r === 'giunzioni' ? scelta('Com’è venuta', 'voto', VOTO) : ''}
         <div class="s-prog"><span class="riga" aria-hidden="true"><i id="s-riga"></i></span><span class="conta" id="s-prog"></span><span class="salvato" id="s-salvato" role="status"></span></div>
-        <div class="domande">${dom.map(([k, l, ph]) => `<label class="domanda"><span class="d-l">${esc(l)}</span><textarea class="d-c" data-k="${k}" rows="1" placeholder="${esc(ph || 'scrivi qui')}">${esc(it.risposte[k] || '')}</textarea></label>`).join('')}</div>
+        ${gruppiDi(r, it).map(([tit, dd]) => `${tit ? `<h2 class="d-gruppo">${esc(tit)}</h2>` : ''}<div class="domande">${dd.map(([k, l, ph]) => `<label class="domanda"><span class="d-l">${esc(l)}</span><textarea class="d-c" data-k="${k}" rows="1" placeholder="${esc(ph || 'scrivi qui')}">${esc(it.risposte[k] || '')}</textarea></label>`).join('')}</div>`).join('')}
         ${r === 'giunzioni' ? '<div class="s-scegli" id="s-attrezzi"></div><div class="s-scegli" id="s-legni"></div>' : ''}
         <div id="s-usato"></div>
         <p class="s-fondo"><button class="btn sec pic" type="button" id="s-togli">${it.slot ? (r === 'giunzioni' ? 'Non l’ho ancora fatta' : 'Non ce l’ho più') : 'Togli dal quaderno'}</button></p>
@@ -738,6 +753,7 @@ V.scheda = (r, id) => {
       }
       prog();
       galleria(it, () => it.nome, it.slot ? schizzo(r, it.slot) : '<span class="piu" aria-hidden="true">+</span>');
+      if (fuocoSu) { const k = fuocoSu; fuocoSu = null; setTimeout(() => { const t = $(`.d-c[data-k="${k}"]`); if (t) { t.focus({ preventScroll: true }); t.scrollIntoView({ block: 'center', behavior: piano ? 'auto' : 'smooth' }); } }, 300); }
       $('#s-togli').addEventListener('click', async () => {
         const vuoto = it.slot ? 'Il posto torna vuoto, con il suo schizzo. ' : '';
         if (!(await chiedi(`Togliere «${it.nome}»?`, `${vuoto}Le foto e la scheda si cancellano. Non si torna indietro, a meno di ricaricare una copia.`, 'Togli', 'Tienilo'))) return;
@@ -832,6 +848,71 @@ V.proprio = id => {
   };
 };
 
+/* cosa ti serve: i pezzi di legno disegnati in scala tra loro, con le misure in parole; poi attrezzi e materiali con il loro schizzo e se ce l'hai */
+const MISURA = x => { const n = String(x).split('–').map(Number); return n[0] >= 100 ? `${n.map(y => String(y / 10).replace('.', ',')).join('–')} cm` : `${n.join('–')} mm`; };
+const numMax = x => Math.max(...String(x).split('–').map(Number));
+const dimPezzo = m => m.d != null ? [m.d, m.d, m.lu] : m.mm.map(numMax);   // spessore, larghezza, lunghezza
+const C30 = Math.cos(Math.PI / 6);
+const scalaPezzi = pp => Math.min(...pp.map(m => { const [t, w, l] = dimPezzo(m); return Math.min(250 / ((l + w) * C30), 250 / ((l + w) / 2 + t)); }));
+const pezzoSvg = (m, s) => {
+  const [T, W, L] = dimPezzo(m), P = (x, y, z) => [(x - y) * C30 * s, (x + y) * s / 2 - z * s];
+  const f = pts => pts.map(q => q.map(n => n.toFixed(1)).join(',')).join(' ');
+  let parti, tutti;
+  if (m.d != null) {   // tondino: un cilindro lungo l'asse della lunghezza
+    const r = T / 2, cerchio = x => Array.from({ length: 36 }, (_, i) => { const a = i / 36 * Math.PI * 2; return P(x, r + r * Math.cos(a), r + r * Math.sin(a)); });
+    const A = cerchio(0), B = cerchio(L), n = [-.5, C30], pr = q => q[0] * n[0] + q[1] * n[1];
+    const iMax = A.reduce((b, q, i) => pr(q) > pr(A[b]) ? i : b, 0), iMin = A.reduce((b, q, i) => pr(q) < pr(A[b]) ? i : b, 0);
+    parti = [['f2', A], ['f2', [A[iMax], B[iMax], B[iMin], A[iMin]]], ['f3', B]]; tutti = [...A, ...B];
+  } else {
+    const top = [P(0, 0, T), P(L, 0, T), P(L, W, T), P(0, W, T)], fianco = [P(0, W, T), P(L, W, T), P(L, W, 0), P(0, W, 0)], testa = [P(L, 0, T), P(L, W, T), P(L, W, 0), P(L, 0, 0)];
+    parti = [['f1', top], ['f2', fianco], ['f3', testa]]; tutti = [...top, ...fianco, ...testa];
+  }
+  const xs = tutti.map(q => q[0]), ys = tutti.map(q => q[1]), x0 = Math.min(...xs) - 2, y0 = Math.min(...ys) - 2, w = Math.max(...xs) - x0 + 2, h = Math.max(...ys) - y0 + 2;
+  return `<svg class="pz-svg" viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}" style="width:${(w / 2.5).toFixed(1)}%" aria-hidden="true" focusable="false">${parti.map(([c, q]) => `<polygon class="${c}" points="${f(q)}"/>`).join('')}</svg>`;
+};
+const serve = v => {
+  const legno = v.materiali.filter(m => m.pezzo), s = scalaPezzi(legno);
+  const cose = [...v.attrezzi.map(a => ({ nome: a.nome, nota: a.nota, posti: [...(a.banco || []).map(k => ['banco', k]), ...(a.materiali || []).map(k => ['materiali', k])] })),
+    ...v.materiali.filter(m => m.altro).map(m => ({ nome: m.nome, nota: m.nota, posti: (m.link || []).map(k => ['materiali', k]) }))];
+  const conPosto = cose.filter(c => c.posti.length), senza = cose.filter(c => !c.posti.length);
+  return `<div class="serve">
+    <div class="serve-legno"><h3>Il legno <span class="conta">${legno.length === 1 ? 'un pezzo' : `${legno.length} pezzi`}</span></h3>
+      <ol class="pezzi">${legno.map(m => `<li class="pezzo">
+        <span class="pz-dis">${pezzoSvg(m, s)}</span>
+        <span class="pz-t"><b class="pz-n">${esc(m.pezzo)}</b>
+          <span class="pz-mis">${m.d != null ? `<span>Ø <b>${MISURA(m.d)}</b></span><span>lungo <b>${MISURA(m.lu)}</b></span>` : `<span>lungo <b>${MISURA(m.mm[2])}</b></span><span>largo <b>${MISURA(m.mm[1])}</b></span><span>spesso <b>${MISURA(m.mm[0])}</b></span>`}</span>
+          ${m.diventa ? `<span class="pz-div">Diventa <b>${esc(m.diventa)}</b></span>` : ''}
+          ${m.nota ? `<span class="pz-nota">${rich(m.nota)}</span>` : ''}
+          ${(m.link || []).filter(k => voceCat('materiali', k)).length ? `<span class="pz-legni" data-legni="${esc(m.link.join('|'))}"></span>` : ''}</span>
+      </li>`).join('')}</ol>
+      ${legno.some(m => m.stesso) ? '<p class="tenue pz-piede">La base e il piano vengono dallo stesso pannello.</p>' : ''}
+    </div>
+    <div class="serve-cose"><h3>Attrezzi e materiali <span class="conta" id="serve-conta"></span></h3>
+      <ul class="cose">${conPosto.map((c, i) => { const [r, k] = c.posti[0]; return `<li class="cosa no" data-i="${i}"><a class="cosa-a" href="${RACC[r].rotta}#p-${k}">
+        <span class="cosa-img">${schizzo(r, k)}</span><span class="cosa-n">${esc(c.nome)}</span>${c.nota ? `<span class="cosa-nota">${rich(c.nota)}</span>` : ''}<span class="cosa-stato">da prendere</span></a></li>`; }).join('')}</ul>
+      ${senza.length ? `<h3 class="serve-poi">E poi</h3><ul class="poi">${senza.map(c => `<li><b>${esc(c.nome)}</b>${c.nota ? ` <span class="tenue">· ${rich(c.nota)}</span>` : ''}</li>`).join('')}</ul>` : ''}
+    </div>
+  </div>`;
+};
+const serveInit = async v => {
+  const cose = [...v.attrezzi.map(a => [...(a.banco || []).map(k => ['banco', k]), ...(a.materiali || []).map(k => ['materiali', k])]), ...v.materiali.filter(m => m.altro).map(m => (m.link || []).map(k => ['materiali', k]))].filter(p => p.length);
+  let ho = 0;
+  await Promise.all($$('.cosa').map(async li => {
+    const posti = cose[+li.dataset.i], trovato = posti.map(([r, k]) => [r, diSlot(r, k)]).find(x => x[1]);
+    if (!trovato) return;
+    ho++;
+    const [r, it] = trovato, a = $('.cosa-a', li);
+    li.classList.replace('no', 'ce'); a.href = `#/${r}/${it.id}`;
+    $('.cosa-stato', li).textContent = 'ce l’hai';
+    const u = it.foto[0] && await urlFoto(it.foto[0]);
+    if (u) { $('.cosa-img', li).innerHTML = `<img src="${u}" alt="" loading="lazy">`; li.classList.add('foto'); }
+  }));
+  const c = $('#serve-conta'); if (c) c.textContent = `ne hai ${ho} su ${cose.length}`;
+  $$('[data-legni]').forEach(el => {
+    el.innerHTML = 'Va bene ' + el.dataset.legni.split('|').map(k => { const it = diSlot('materiali', k), c = voceCat('materiali', k); return c ? `<a class="chip${it ? ' ce' : ''}" href="${it ? `#/materiali/${it.id}` : `#/materiali#p-${k}`}">${esc(c.nome)}${it ? ' · ce l’hai' : ''}</a>` : ''; }).join('');
+  });
+};
+
 V.esercizio = id => {
   const v = ESE.find(x => x.id === id); if (!v) return V.nonTrovato();
   const dis = DIS_ES[id] || [];
@@ -854,12 +935,7 @@ V.esercizio = id => {
       </div>
       <div class="tavola es-finito">${esIcona(id)}</div>
     </header>
-    <section class="parte" aria-labelledby="h-serve"><h2 id="h-serve">Cosa <span class="sottile">ti serve</span></h2>
-      <div class="es-serve">
-        <ul class="es-attrezzi">${v.attrezzi.map((a, i) => `<li data-i="${i}"><b>${esc(a.nome)}</b>${a.nota ? `<span class="nota">${rich(a.nota)}</span>` : ''}<span class="dove"></span></li>`).join('')}</ul>
-        <div class="box es-legno"><h3>Il legno</h3>${v.materiali.map(m => `<p><b>${esc(m.nome)}</b>${m.nota ? `, ${rich(m.nota)}` : ''}</p>${(m.link || []).length ? `<p class="es-chips">Per esempio <span data-legni="${esc(m.link.join('|'))}"></span></p>` : ''}`).join('')}</div>
-      </div>
-    </section>
+    <section class="parte" aria-labelledby="h-serve"><h2 id="h-serve">Cosa <span class="sottile">ti serve</span></h2>${serve(v)}</section>
     <aside class="es-sicurezza" aria-labelledby="h-sic"><h2 id="h-sic">Prima di cominciare</h2><ul>${v.sicurezza.map(x => `<li>${rich(x.testo)}</li>`).join('')}</ul></aside>
     <section class="parte" aria-labelledby="h-passi"><h2 id="h-passi">Passo <span class="sottile">per passo</span></h2>
       <ol class="es-passi">${v.passi.map((p, i) => `<li class="es-passo"><div class="tavola">${dis[i] || ''}</div><p><span class="num" aria-hidden="true">${i + 1}</span><span>${rich(p.testo)}</span></p></li>`).join('')}</ol>
@@ -881,15 +957,7 @@ V.esercizio = id => {
     ${refs.length ? `<details class="es-fonti"><summary>Da dove vengono queste istruzioni</summary><ol class="rif">${refs.map((r, i) => `<li>${r.autore ? esc(r.autore) + ', ' : ''}${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.titolo)}</a>` : esc(r.titolo)}${r.editore ? ` <span class="e">· ${esc(r.editore)}</span>` : ''}${r.consultato ? ` <span class="e">· letto il ${esc(r.consultato.split('-').reverse().join('/'))}</span>` : ''}${dove[i] ? `<span class="src">Per: ${esc(dove[i])}</span>` : ''}</li>`).join('')}</ol><p class="src">I link si aprono solo con internet.</p></details>` : ''}`,
     init: async () => {
       await pronto;
-      $$('.es-attrezzi li').forEach(li => {
-        const a = v.attrezzi[+li.dataset.i];
-        let trovato = null, posto = null;
-        for (const r of ['banco', 'materiali']) for (const k of (a[r] || [])) { const it = diSlot(r, k); if (it && !trovato) trovato = [r, it]; if (!posto) posto = [r, k]; }
-        li.classList.toggle('ce', !!trovato);
-        li.querySelector('.dove').innerHTML = trovato ? `<a class="fatto" href="#/${trovato[0]}/${trovato[1].id}">ce l’hai</a>`
-          : posto ? `<a class="manca" href="${RACC[posto[0]].rotta}#p-${posto[1]}">da prendere</a>` : '<span class="manca">da prendere</span>';
-      });
-      $$('[data-legni]').forEach(el => { el.innerHTML = el.dataset.legni.split('|').map(k => { const it = diSlot('materiali', k), c = voceCat('materiali', k); return c ? `<a class="chip" href="${it ? `#/materiali/${it.id}` : `#/materiali#p-${k}`}">${esc(c.nome)}</a>` : ''; }).join(''); });
+      await serveInit(v);
       let nuove = [];
       const form = $('#modulo-tent');
       const disegna = async () => {

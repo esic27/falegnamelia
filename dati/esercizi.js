@@ -82,15 +82,28 @@ FALEGNAMELIA.esercizi = {
    "materiali": [
     {
      "nome": "Una tavola spessa 18 mm e larga 14 cm, lunga 30 cm",
-     "nota": "per i due quadrati",
      "link": [
       "abete",
       "pino"
-     ]
+     ],
+     "pezzo": "Tavola",
+     "mm": [
+      18,
+      140,
+      300
+     ],
+     "diventa": "i due quadrati"
     },
     {
      "nome": "Un listello spesso 18 mm e largo 7–8 cm, lungo 30 cm",
-     "nota": "per la V del fondo: la sua larghezza è lo spazio per i tovaglioli"
+     "nota": "la sua larghezza è lo spazio per i tovaglioli",
+     "pezzo": "Listello",
+     "mm": [
+      18,
+      "70–80",
+      300
+     ],
+     "diventa": "la V del fondo"
     }
    ],
    "sicurezza": [
@@ -319,7 +332,14 @@ FALEGNAMELIA.esercizi = {
      "link": [
       "faggio",
       "abete"
-     ]
+     ],
+     "pezzo": "Blocco di legno pieno",
+     "mm": [
+      50,
+      50,
+      150
+     ],
+     "diventa": "il porta penne"
     }
    ],
    "passi": [
@@ -583,17 +603,31 @@ FALEGNAMELIA.esercizi = {
      ],
      "fonte": [
       "bv-taglieri"
-     ]
+     ],
+     "pezzo": "Tavola di faggio o di acero",
+     "mm": [
+      25,
+      280,
+      450
+     ],
+     "diventa": "il tagliere"
     },
     {
      "nome": "Un listello 45 × 45 mm lungo 56 cm",
-     "nota": "diventa i due piedini da 28 cm"
+     "pezzo": "Listello",
+     "mm": [
+      45,
+      45,
+      560
+     ],
+     "diventa": "i due piedini da 28 cm"
     },
     {
      "nome": "Quattro viti da legno 4 × 60 mm",
      "link": [
       "viti"
-     ]
+     ],
+     "altro": true
     }
    ],
    "sicurezza": [
@@ -872,31 +906,41 @@ FALEGNAMELIA.esercizi = {
    "materiali": [
     {
      "nome": "Un listello 45 × 90 mm lungo 105 cm",
-     "nota": "due montanti da 35 cm e due traversi da 15 cm",
      "link": [
       "abete",
       "pino"
-     ]
+     ],
+     "pezzo": "Listello",
+     "mm": [
+      45,
+      90,
+      1050
+     ],
+     "diventa": "due montanti da 35 cm e due traversi da 15 cm"
     },
     {
      "nome": "Quattro viti da legno 4 × 70 mm",
      "link": [
       "viti"
-     ]
+     ],
+     "altro": true
     },
     {
-     "nome": "Spago di juta, un gomitolo"
+     "nome": "Spago di juta, un gomitolo",
+     "altro": true
     },
     {
      "nome": "Un kit per lampada già cablato: portalampada E27, cavo, interruttore e spina",
-     "nota": "comprato fatto: la parte elettrica non si apre"
+     "nota": "comprato fatto: la parte elettrica non si apre",
+     "altro": true
     },
     {
      "nome": "Una lampadina LED E27 piccola, a sfera",
      "nota": "non a incandescenza",
      "fonte": [
       "es-led"
-     ]
+     ],
+     "altro": true
     }
    ],
    "sicurezza": [
@@ -1180,33 +1224,70 @@ FALEGNAMELIA.esercizi = {
    "materiali": [
     {
      "nome": "Un pannello lamellare di faggio spesso 28 mm",
-     "nota": "per la base (40 × 40 cm) e il piano (45 × 30 cm)",
+     "pezzo": "Pannello lamellare di faggio",
+     "mm": [
+      28,
+      400,
+      400
+     ],
+     "diventa": "la base",
      "link": [
       "lamellare",
       "faggio"
      ]
     },
     {
+     "nome": "Un pannello lamellare di faggio spesso 28 mm",
+     "pezzo": "Pannello lamellare di faggio",
+     "mm": [
+      28,
+      300,
+      450
+     ],
+     "diventa": "il piano",
+     "link": [
+      "lamellare",
+      "faggio"
+     ],
+     "stesso": true
+    },
+    {
      "nome": "Un listello 45 × 70 mm lungo 75 cm",
-     "nota": "il montante"
+     "pezzo": "Listello",
+     "mm": [
+      45,
+      70,
+      750
+     ],
+     "diventa": "il montante"
     },
     {
      "nome": "Un listello 45 × 45 mm lungo 30 cm",
-     "nota": "va sotto il piano"
+     "pezzo": "Listello",
+     "mm": [
+      45,
+      45,
+      300
+     ],
+     "diventa": "il listello sotto il piano"
     },
     {
      "nome": "Un tondino di faggio Ø 20 mm lungo 12 cm",
-     "nota": "il perno",
      "link": [
       "spine"
-     ]
+     ],
+     "pezzo": "Tondino di faggio",
+     "d": 20,
+     "lu": 120,
+     "diventa": "il perno"
     },
     {
      "nome": "Due squadrette di metallo, viti da legno 4 × 30 e 4 × 60 mm",
      "link": [
       "squadrette",
       "viti"
-     ]
+     ],
+     "altro": true
     }
    ],
    "sicurezza": [
