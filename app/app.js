@@ -8,6 +8,9 @@ const D = window.FALEGNAMELIA || {};
 const ESE = (D.esercizi && D.esercizi.voci) || [];
 const ORDINE = (D.esercizi && D.esercizi.ordine) || ESE.map(v => [v.id]);
 const DIS_ES = (D.esercizi && D.esercizi.disegni) || {};
+const TUT = (D.tutorial && D.tutorial.voci) || {};          // come si fa ogni giunzione del catalogo, passo per passo
+const DIS_G = (D.tutorial && D.tutorial.disegni) || {};
+const ICO_G = (D.tutorial && D.tutorial.icone) || {};
 const SCH = D.schizzi || { catalogo: {}, disegni: {} };
 const ARCH = D.archivio && D.archivio.repo ? D.archivio : null;   // l'archivio online: un repository privato su GitHub
 const $ = (s, r = document) => r.querySelector(s);
@@ -570,6 +573,8 @@ const vediDa = () => new URLSearchParams((location.hash.split('?')[1] || '').spl
 const carta = (r, s, v, img) => {
   const R = RACC[r], it = v.it, id = 'p-' + (v.k || it.id);
   const dis = v.k ? schizzo(r, v.k) : '<span class="piu" aria-hidden="true">+</span>';
+  if (!it && r === 'giunzioni' && v.k && TUT[v.k]) return `<li class="posto vuoto" id="${id}"><a class="posto-a" href="#/giunzioni/come/${v.k}">
+    <span class="posto-img">${dis}</span><span class="posto-n">${esc(v.n)}</span><span class="posto-ce" aria-hidden="true">Come si fa</span></a></li>`;
   if (!it) return `<li class="posto vuoto" id="${id}"><button class="posto-a" type="button" data-ce="${v.k}" data-s="${s.id}" aria-label="${esc(v.n)}: ${esc(R.si.toLowerCase())}">
     <span class="posto-img">${dis}</span><span class="posto-n">${esc(v.n)}</span><span class="posto-ce" aria-hidden="true">+ ${esc(R.si)}</span></button></li>`;
   const [n, tot] = completezza(r, it);
@@ -685,7 +690,7 @@ V.raccolta = (r, q) => {
     materiali: `<p class="kicker">Materiali</p><h1>I miei <span class="sottile">materiali</span></h1>
       <p class="lead">Legni, pannelli, colle, finiture. Quando ne compri uno o lo trovi in bottega, toccalo e fotografalo. Com’è, come si lavora, quanto costa: la scheda la scrivi tu.</p>`,
     giunzioni: `<p class="kicker">Giunzioni</p><h1>Le mie <span class="sottile">giunzioni</span></h1>
-      <p class="lead">Ogni giunzione che provi, anche su un avanzo, segnala qui: una foto, gli attrezzi che hai usato, il legno, e cosa rifaresti.</p>`
+      <p class="lead">Ogni giunzione ha il suo tutorial, passo per passo. Quando ne provi una, anche su un avanzo, segnala: una foto, gli attrezzi che hai usato, il legno e cosa rifaresti.</p>`
   }[r];
   const filtri = [['', R.tutti], ['ce', R.fil[0]], ['no', R.fil[1]], ...(r === 'banco' ? [['piero', 'Di Piero']] : [])];
   return {
@@ -711,6 +716,7 @@ V.scheda = (r, id) => {
         <label class="vh" for="s-nome">Nome</label>
         <input class="s-titolo" id="s-nome" value="${esc(it.nome)}" autocomplete="off">
         ${r === 'banco' ? scelta('Da dove viene', 'provenienza', PROV) + scelta('Come sta', 'stato', STATO) : ''}
+        ${r === 'giunzioni' && it.slot && TUT[it.slot] ? `<p class="g-rivedi"><a href="#/giunzioni/come/${it.slot}">Rivedi come si fa, passo per passo</a></p>` : ''}
         ${r === 'giunzioni' ? scelta('Com’è venuta', 'voto', VOTO) : ''}
         <div class="s-prog"><span class="riga" aria-hidden="true"><i id="s-riga"></i></span><span class="conta" id="s-prog"></span><span class="salvato" id="s-salvato" role="status"></span></div>
         ${gruppiDi(r, it).map(([tit, dd]) => `${tit ? `<h2 class="d-gruppo">${esc(tit)}</h2>` : ''}<div class="domande">${dd.map(([k, l, ph]) => `<label class="domanda"><span class="d-l">${esc(l)}</span><textarea class="d-c" data-k="${k}" rows="1" placeholder="${esc(ph || 'scrivi qui')}">${esc(it.risposte[k] || '')}</textarea></label>`).join('')}</div>`).join('')}
@@ -875,7 +881,7 @@ const serve = v => {
   const cose = [...v.attrezzi.map(a => ({ nome: a.nome, nota: a.nota, posti: [...(a.banco || []).map(k => ['banco', k]), ...(a.materiali || []).map(k => ['materiali', k])] })),
     ...v.materiali.filter(m => m.altro).map(m => ({ nome: m.nome, nota: m.nota, posti: (m.link || []).map(k => ['materiali', k]) }))];
   const conPosto = cose.filter(c => c.posti.length), senza = cose.filter(c => !c.posti.length);
-  return `<div class="serve">
+  return `<div class="serve">${legno.length ? `
     <div class="serve-legno"><h3>Il legno <span class="conta">${legno.length === 1 ? 'un pezzo' : `${legno.length} pezzi`}</span></h3>
       <ol class="pezzi">${legno.map(m => `<li class="pezzo">
         <span class="pz-dis">${pezzoSvg(m, s)}</span>
@@ -886,7 +892,7 @@ const serve = v => {
           ${(m.link || []).filter(k => voceCat('materiali', k)).length ? `<span class="pz-legni" data-legni="${esc(m.link.join('|'))}"></span>` : ''}</span>
       </li>`).join('')}</ol>
       ${legno.some(m => m.stesso) ? '<p class="tenue pz-piede">La base e il piano vengono dallo stesso pannello.</p>' : ''}
-    </div>
+    </div>` : ''}
     <div class="serve-cose"><h3>Attrezzi e materiali <span class="conta" id="serve-conta"></span></h3>
       <ul class="cose">${conPosto.map((c, i) => { const [r, k] = c.posti[0]; return `<li class="cosa no" data-i="${i}"><a class="cosa-a" href="${RACC[r].rotta}#p-${k}">
         <span class="cosa-img">${schizzo(r, k)}</span><span class="cosa-n">${esc(c.nome)}</span>${c.nota ? `<span class="cosa-nota">${rich(c.nota)}</span>` : ''}<span class="cosa-stato">da prendere</span></a></li>`; }).join('')}</ul>
@@ -954,7 +960,7 @@ V.esercizio = id => {
         <div><button class="btn" type="submit">Salva il tentativo</button></div>
       </form>
     </section>
-    ${refs.length ? `<details class="es-fonti"><summary>Da dove vengono queste istruzioni</summary><ol class="rif">${refs.map((r, i) => `<li>${r.autore ? esc(r.autore) + ', ' : ''}${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.titolo)}</a>` : esc(r.titolo)}${r.editore ? ` <span class="e">· ${esc(r.editore)}</span>` : ''}${r.consultato ? ` <span class="e">· letto il ${esc(r.consultato.split('-').reverse().join('/'))}</span>` : ''}${dove[i] ? `<span class="src">Per: ${esc(dove[i])}</span>` : ''}</li>`).join('')}</ol><p class="src">I link si aprono solo con internet.</p></details>` : ''}`,
+    ${fonti(refs, dove)}`,
     init: async () => {
       await pronto;
       await serveInit(v);
@@ -995,12 +1001,68 @@ V.esercizio = id => {
   };
 };
 
+/* ---------- giunzioni: come si fa ---------- */
+const tutIcona = k => (ICO_G[k] || '').replace('role="img"', 'aria-hidden="true" focusable="false"').replace(/ aria-label="[^"]*"/, '');
+const fonti = (refs, dove) => refs.length ? `<details class="es-fonti"><summary>Da dove vengono queste istruzioni</summary><ol class="rif">${refs.map((r, i) => `<li>${r.autore ? esc(r.autore) + ', ' : ''}${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.titolo)}</a>` : esc(r.titolo)}${r.editore ? ` <span class="e">· ${esc(r.editore)}</span>` : ''}${r.consultato ? ` <span class="e">· letto il ${esc(r.consultato.split('-').reverse().join('/'))}</span>` : ''}${dove[i] ? `<span class="src">Per: ${esc(dove[i])}</span>` : ''}</li>`).join('')}</ol><p class="src">I link si aprono solo con internet.</p></details>` : '';
+V.giunzione = k => {
+  const v = TUT[k], c = voceCat('giunzioni', k); if (!v || !c) return V.nonTrovato();
+  const sc = scaffali('giunzioni').find(s => s.id === c.scaffale), dis = DIS_G[k] || [], refs = v.riferimenti || [];
+  const usa = (xx, id) => (xx || []).some(x => (x.fonte || []).includes(id));
+  const dove = refs.map(rf => {
+    const passi = v.passi.map((p, i) => (p.fonte || []).includes(rf.id) ? i + 1 : 0).filter(Boolean);
+    const altri = [usa(v.attrezzi, rf.id) && 'cosa ti serve', usa(v.misure, rf.id) && 'le misure', v.anche && (v.anche.fonte || []).includes(rf.id) && 'un’altra strada', usa(v.riuscito, rf.id) && 'è riuscita se', usa(v.errori, rf.id) && 'se va storto'].filter(Boolean);
+    return [passi.length ? `${passi.length === 1 ? 'passo' : 'passi'} ${elencoIt(passi.map(String))}` : '', ...altri].filter(Boolean).join(' · ');
+  });
+  const fatta = diSlot('giunzioni', k);
+  const riu = v.riuscito || [], err = v.errori || [];
+  return {
+    t: `${c.nome} · Giunzioni · Falegnamelia`, sez: 'giunzioni',
+    h: `<p class="briciole"><a href="#/giunzioni">Giunzioni</a>${sc ? ` › <a href="#/giunzioni#s-${sc.id}">${esc(sc.nome)}</a>` : ''} › ${esc(c.nome)}</p>
+    <header class="es-testa">
+      <div>
+        <p class="kicker">Giunzioni${sc ? ` · ${esc(sc.nome)}` : ''}${v.fabbrica ? ' · si fa in fabbrica' : ''}</p>
+        <h1>${titolo2(c.nome)}</h1>
+        <p class="lead">${rich(v.breve)}</p>
+        <p class="es-meta"><span>${v.passi.length} passi</span>${fatta ? '<span class="fatto">l’hai fatta</span>' : ''}</p>
+      </div>
+      <div class="tavola es-finito">${tutIcona(k)}</div>
+    </header>
+    ${v.attrezzi && v.attrezzi.length ? `<section class="parte" aria-labelledby="h-serve"><h2 id="h-serve">Cosa <span class="sottile">ti serve</span></h2>${serve({ attrezzi: v.attrezzi, materiali: [] })}</section>` : ''}
+    <section class="parte" aria-labelledby="h-passi"><h2 id="h-passi">${v.fabbrica ? 'Come <span class="sottile">nasce</span>' : 'Passo <span class="sottile">per passo</span>'}</h2>
+      <ol class="es-passi">${v.passi.map((p, i) => `<li class="es-passo"><div class="tavola">${dis[i] || ''}</div><p><span class="num" aria-hidden="true">${i + 1}</span><span>${rich(p.testo)}</span></p></li>`).join('')}</ol>
+    </section>
+    ${(v.misure || []).length || v.anche ? `<section class="parte g-box${v.misure && v.misure.length && v.anche ? ' g-due' : ''}">
+      ${(v.misure || []).length ? `<aside class="g-misure" aria-labelledby="h-mis"><h2 id="h-mis">Le misure <span class="sottile">giuste</span></h2><ul>${v.misure.map(x => `<li>${rich(x.testo)}</li>`).join('')}</ul></aside>` : ''}
+      ${v.anche ? `<aside class="g-anche" aria-labelledby="h-anche"><h2 id="h-anche">Un’altra <span class="sottile">strada</span></h2><p>${rich(v.anche.testo)}</p></aside>` : ''}
+    </section>` : ''}
+    ${riu.length || err.length ? `<section class="parte${riu.length && err.length ? ' es-due' : ''}">
+      ${riu.length ? `<div><h2>È riuscita <span class="sottile">se…</span></h2><ul class="es-riuscito">${riu.map(x => `<li>${rich(x.testo)}</li>`).join('')}</ul></div>` : ''}
+      ${err.length ? `<div><h2>Se va <span class="sottile">storto</span></h2><div class="es-errori">${err.map(e => `<div class="box"><h3>${esc(e.se)}</h3><p>${rich(e.rimedio)}</p></div>`).join('')}</div></div>` : ''}
+    </section>` : ''}
+    <section class="parte g-cta" aria-labelledby="h-cta">${fatta
+      ? `<h2 id="h-cta">L’hai <span class="sottile">fatta</span></h2><p>Foto, attrezzi, legno e cosa rifaresti stanno nella tua scheda.</p><p><a class="btn" href="#/giunzioni/${fatta.id}">Apri la tua scheda</a></p>`
+      : `<h2 id="h-cta">Quando <span class="sottile">l’hai ${v.fabbrica ? 'usata' : 'fatta'}</span></h2><p>Segnala: si apre la sua scheda, per la foto e due righe su ${v.fabbrica ? 'dove l’hai usata' : 'com’è venuta'}.</p><p><button class="btn" type="button" id="g-fatta">${v.fabbrica ? 'L’ho usata' : esc(RACC.giunzioni.si)}</button></p>`}</section>
+    ${fonti(refs, dove)}`,
+    init: async () => {
+      await pronto;
+      if (v.attrezzi && v.attrezzi.length) await serveInit({ attrezzi: v.attrezzi, materiali: [] });
+      const b = $('#g-fatta');
+      if (b) b.addEventListener('click', async () => {
+        const it = await apriNuovo('giunzioni', c.scaffale, k); if (!it) return;
+        avvisa(`«${it.nome}»: fatta. Com’è venuta?`);
+        location.hash = `#/giunzioni/${it.id}`;
+      });
+    }
+  };
+};
+
 /* ---------- cerca ---------- */
 const indice = () => [
   ...Object.keys(RACC).flatMap(r => [
     ...mie(r).map(it => ({ t: it.nome, h: `#/${r}/${it.id}`, sez: `${RACC[r].nome} · ${r === 'giunzioni' ? 'fatta' : 'ce l’hai'}`, forte: [it.nome], testo: Object.values(it.risposte || {}) })),
-    ...scaffali(r).flatMap(s => s.voci.filter(([k]) => !diSlot(r, k)).map(([k, n]) => ({ t: n, h: `${RACC[r].rotta}#p-${k}`, sez: `${RACC[r].nome} · ${RACC[r].fil[1].toLowerCase()}`, forte: [n], testo: [s.nome] })))
+    ...scaffali(r).flatMap(s => s.voci.filter(([k]) => !diSlot(r, k) && !(r === 'giunzioni' && TUT[k])).map(([k, n]) => ({ t: n, h: `${RACC[r].rotta}#p-${k}`, sez: `${RACC[r].nome} · ${RACC[r].fil[1].toLowerCase()}`, forte: [n], testo: [s.nome] })))
   ]),
+  ...Object.entries(TUT).filter(([k]) => voceCat('giunzioni', k)).map(([k, v]) => ({ t: voceCat('giunzioni', k).nome, h: `#/giunzioni/come/${k}`, sez: diSlot('giunzioni', k) ? 'Giunzione · fatta · come si fa' : 'Giunzione · come si fa', forte: [voceCat('giunzioni', k).nome], testo: [v.breve, ...v.passi.map(p => p.testo), ...(v.attrezzi || []).map(a => a.nome)] })),
   ...ESE.map(v => ({ t: v.titolo, h: `#/esercizi/${v.id}`, sez: 'Esercizio', forte: [v.titolo, v.sottotitolo], testo: [v.impari, ...v.passi.map(p => p.testo), ...v.attrezzi.map(a => a.nome)] })),
   ...(Q.propri || []).map(p => ({ t: p.nome, h: `#/esercizi/tuo/${p.id}`, sez: 'Esercizio tuo', forte: [p.nome], testo: [...Object.values(p.risposte), ...p.passi.map(x => x.testo)] }))
 ];
@@ -1026,6 +1088,7 @@ V.nonTrovato = () => ({ t: 'Pagina non trovata · Falegnamelia', sez: '', h: `<h
 /* ---------- navigazione ---------- */
 const ROTTE = [
   [/^(banco)?$/, (m, q) => V.raccolta('banco', q)], [/^(materiali|giunzioni)$/, (m, q) => V.raccolta(m[1], q)],
+  [/^giunzioni\/come\/([\w-]+)$/, m => V.giunzione(m[1])],
   [/^(banco|materiali|giunzioni)\/([\w-]+)$/, m => V.scheda(m[1], m[2])],
   [/^esercizi$/, () => V.esercizi()], [/^esercizi\/tuo\/([\w-]+)$/, m => V.proprio(m[1])], [/^esercizi\/([\w-]+)$/, m => V.esercizio(m[1])], [/^cerca$/, (m, q) => V.cerca(m, q)]
 ];
