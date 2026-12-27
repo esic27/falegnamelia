@@ -882,10 +882,10 @@ const serve = v => {
     ...v.materiali.filter(m => m.altro).map(m => ({ nome: m.nome, nota: m.nota, posti: (m.link || []).map(k => ['materiali', k]) }))];
   const conPosto = cose.filter(c => c.posti.length), senza = cose.filter(c => !c.posti.length);
   return `<div class="serve">${legno.length ? `
-    <div class="serve-legno"><h3>Il legno <span class="conta">${legno.length === 1 ? 'un pezzo' : `${legno.length} pezzi`}</span></h3>
+    <div class="serve-legno"><h3>Il legno <span class="conta">${(n => n === 1 ? 'un pezzo' : `${n} pezzi`)(legno.reduce((t, m) => t + (m.volte || 1), 0))}</span></h3>
       <ol class="pezzi">${legno.map(m => `<li class="pezzo">
         <span class="pz-dis">${pezzoSvg(m, s)}</span>
-        <span class="pz-t"><b class="pz-n">${esc(m.pezzo)}</b>
+        <span class="pz-t"><b class="pz-n">${esc(m.pezzo)}${m.volte ? ` × ${m.volte}` : ''}</b>
           <span class="pz-mis">${m.d != null ? `<span>Ø <b>${MISURA(m.d)}</b></span><span>lungo <b>${MISURA(m.lu)}</b></span>` : `<span>lungo <b>${MISURA(m.mm[2])}</b></span><span>largo <b>${MISURA(m.mm[1])}</b></span><span>spesso <b>${MISURA(m.mm[0])}</b></span>`}</span>
           ${m.diventa ? `<span class="pz-div">Diventa <b>${esc(m.diventa)}</b></span>` : ''}
           ${m.nota ? `<span class="pz-nota">${rich(m.nota)}</span>` : ''}

@@ -523,6 +523,7 @@ h2.d-l{font-size:15px;line-height:1.6}
   .cosa-n{font-size:14.5px}
 }
 /* disegni delle giunzioni: lo scarto da togliere, in giallo */
+.iso .vetro{fill:#E6F0F1}.iso .vetro2{fill:#CFE1E4}.iso .acqua{fill:#A9CBD3}.iso .stelo{fill:none;stroke:#415047;stroke-width:2.2;stroke-linecap:round}
 .iso .sc1{fill:#FFE27A}.iso .sc2{fill:#F7CF3C}.iso .sc3{fill:#E9BE2C}
 
 /* giunzioni: come si fa */
